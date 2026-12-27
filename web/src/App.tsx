@@ -532,9 +532,18 @@ export function RuntimeMacroEditor() {
     }
   };
 
-  const encodedSize = loadedMacro
-    ? encodeRuntimeMacro(loadedMacro.steps, { keyPressBehaviorId }).length
-    : 0;
+  let encodedSize = 0;
+  let encodedSizeError: string | null = null;
+  if (loadedMacro) {
+    try {
+      encodedSize = encodeRuntimeMacro(loadedMacro.steps, {
+        keyPressBehaviorId,
+      }).length;
+    } catch (error) {
+      encodedSizeError =
+        error instanceof Error ? error.message : "Invalid macro data";
+    }
+  }
 
   return (
     <main className="workspace">
@@ -648,10 +657,15 @@ export function RuntimeMacroEditor() {
               </button>
               <div
                 className={
-                  encodedSize > maxMacroBytes ? "byte-count over" : "byte-count"
+                  encodedSizeError || encodedSize > maxMacroBytes
+                    ? "byte-count over"
+                    : "byte-count"
                 }
+                title={encodedSizeError ?? undefined}
               >
-                {encodedSize}/{maxMacroBytes} B
+                {encodedSizeError
+                  ? "Invalid macro"
+                  : `${encodedSize}/${maxMacroBytes} B`}
               </div>
             </div>
 
@@ -744,18 +758,25 @@ function formatPackedKeys(packedKeys: number[]) {
     .join(" ");
 }
 
-function parsePackedKeys(value: string) {
-  if (value.trim() === "") return [];
-  return value
-    .split(/[\s,]+/)
-    .filter(Boolean)
-    .map((part) => {
-      const parsed = Number.parseInt(part.replace(/^0x/i, ""), 16);
-      return Number.isFinite(parsed) ? Math.max(0, Math.min(255, parsed)) : 0;
-    });
+function parsePackedKeys(value: string): number[] {
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+
+  return trimmed.split(/[\s,]+/).map((part) => {
+    if (!/^(?:0x)?[0-9a-f]{1,2}$/i.test(part)) {
+      throw new Error("Invalid packed key byte");
+    }
+
+    const packedKey = Number.parseInt(part.replace(/^0x/i, ""), 16);
+    const usage = packedKey & 0x7f;
+    if (usage < 0x04 || usage > 0x38) {
+      throw new Error("Unsupported HID usage");
+    }
+    return packedKey;
+  });
 }
 
-function StepEditor({
+export function StepEditor({
   step,
   onChange,
   onRemove,
@@ -764,6 +785,27 @@ function StepEditor({
   onChange: (step: RuntimeMacroStep) => void;
   onRemove: () => void;
 }) {
+  const [packedKeysDraftState, setPackedKeysDraftState] = useState<{
+    step: RuntimeMacroStep;
+    value: string;
+    error: string | null;
+  }>(() => ({
+    step,
+    value:
+      step.action === "keySequence" ? formatPackedKeys(step.packedKeys) : "",
+    error: null,
+  }));
+  // Derive the displayed draft from the current step. This avoids syncing
+  // React state in an effect while preserving invalid text during editing.
+  const packedKeysDraft =
+    packedKeysDraftState.step === step
+      ? packedKeysDraftState.value
+      : step.action === "keySequence"
+        ? formatPackedKeys(step.packedKeys)
+        : "";
+  const packedKeysError =
+    packedKeysDraftState.step === step ? packedKeysDraftState.error : null;
+
   const setAction = (action: RuntimeMacroStep["action"]) => {
     if (action === "delay") {
       onChange({ action: "delay", delayMs: 10 });
@@ -813,14 +855,31 @@ function StepEditor({
         <label>
           Packed keys
           <input
-            value={formatPackedKeys(step.packedKeys)}
-            onChange={(event) =>
-              onChange({
-                action: "keySequence",
-                packedKeys: parsePackedKeys(event.target.value),
-              })
-            }
+            value={packedKeysDraft}
+            placeholder="04 05 06 (hex)"
+            aria-invalid={packedKeysError !== null}
+            onChange={(event) => {
+              const value = event.target.value;
+              setPackedKeysDraftState({ step, value, error: null });
+              try {
+                const packedKeys = parsePackedKeys(value);
+                setPackedKeysDraftState({ step, value, error: null });
+                onChange({ action: "keySequence", packedKeys });
+              } catch (error) {
+                setPackedKeysDraftState({
+                  step,
+                  value,
+                  error:
+                    error instanceof Error
+                      ? error.message
+                      : "Invalid packed keys",
+                });
+              }
+            }}
           />
+          {packedKeysError && (
+            <small className="message error">{packedKeysError}</small>
+          )}
         </label>
       ) : (
         <>
