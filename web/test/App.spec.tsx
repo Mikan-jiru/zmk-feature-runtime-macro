@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { setupZMKMocks } from "@cormoran/zmk-studio-react-hook/testing";
-import App from "../src/App";
+import App, { StepEditor } from "../src/App";
+import type { RuntimeMacroStep } from "../src/macroCodec";
 
 // Mock the ZMK client
 jest.mock("@zmkfirmware/zmk-studio-ts-client", () => ({
@@ -12,6 +14,17 @@ jest.mock("@zmkfirmware/zmk-studio-ts-client", () => ({
 jest.mock("@zmkfirmware/zmk-studio-ts-client/transport/serial", () => ({
   connect: jest.fn(),
 }));
+
+function KeySequenceEditorHarness() {
+  const [step, setStep] = useState<RuntimeMacroStep>({
+    action: "keySequence",
+    packedKeys: [],
+  });
+
+  return (
+    <StepEditor step={step} onChange={setStep} onRemove={() => undefined} />
+  );
+}
 
 describe("App Component", () => {
   describe("Basic Rendering", () => {
@@ -28,6 +41,50 @@ describe("App Component", () => {
       render(<App />);
 
       expect(screen.getByText(/Connect Serial/i)).toBeInTheDocument();
+    });
+  });
+
+  describe("Key Sequence editor", () => {
+    it("keeps invalid and incomplete input editable without unmounting", async () => {
+      const user = userEvent.setup();
+      render(<KeySequenceEditorHarness />);
+
+      const input = screen.getByLabelText("Packed keys");
+      await user.type(input, "0");
+
+      expect(screen.getByLabelText("Packed keys")).toHaveValue("0");
+      expect(screen.getByLabelText("Packed keys")).toHaveAttribute(
+        "aria-invalid",
+        "true"
+      );
+      expect(screen.getByText("Unsupported HID usage")).toBeInTheDocument();
+
+      await user.clear(screen.getByLabelText("Packed keys"));
+      await user.type(screen.getByLabelText("Packed keys"), "HELLOW");
+
+      expect(screen.getByLabelText("Packed keys")).toHaveValue("HELLOW");
+      expect(screen.getByText("Invalid packed key byte")).toBeInTheDocument();
+    });
+
+    it("accepts valid packed key bytes after invalid input", async () => {
+      const user = userEvent.setup();
+      render(<KeySequenceEditorHarness />);
+
+      const input = screen.getByLabelText("Packed keys");
+      await user.type(input, "HELLOW");
+      await user.clear(screen.getByLabelText("Packed keys"));
+      await user.type(screen.getByLabelText("Packed keys"), "04 05 06");
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Packed keys")).toHaveValue("04 05 06");
+      });
+      expect(screen.getByLabelText("Packed keys")).toHaveAttribute(
+        "aria-invalid",
+        "false"
+      );
+      expect(
+        screen.queryByText("Invalid packed key byte")
+      ).not.toBeInTheDocument();
     });
   });
 
