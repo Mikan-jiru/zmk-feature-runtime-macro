@@ -807,7 +807,10 @@ function StepEditor({
     }
     setPackedKeysDraft(formatPackedKeys(step.packedKeys));
     setPackedKeysError(null);
-  }, [step, packedKeysDraft]);
+  // Only resync when the parent step changes; invalid draft keystrokes do not
+  // update the parent and therefore stay in the input for correction.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   const setAction = (action: RuntimeMacroStep["action"]) => {
     if (action === "delay") {
