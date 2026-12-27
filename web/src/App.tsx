@@ -764,17 +764,13 @@ function parsePackedKeys(value: string): number[] {
 
   return trimmed.split(/[\s,]+/).map((part) => {
     if (!/^(?:0x)?[0-9a-f]{1,2}$/i.test(part)) {
-      throw new Error(
-        `Invalid packed key byte: "${part}" (use hex bytes such as 04 or 0x04)`
-      );
+      throw new Error("Invalid packed key byte");
     }
 
     const packedKey = Number.parseInt(part.replace(/^0x/i, ""), 16);
     const usage = packedKey & 0x7f;
     if (usage < 0x04 || usage > 0x38) {
-      throw new Error(
-        `Unsupported HID usage in 0x${packedKey.toString(16).padStart(2, "0")}; expected 04–38, optionally with the Shift bit (80)`
-      );
+      throw new Error("Unsupported HID usage");
     }
     return packedKey;
   });
