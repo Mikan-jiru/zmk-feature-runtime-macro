@@ -762,7 +762,7 @@ function parsePackedKeys(value: string): number[] {
   const trimmed = value.trim();
   if (trimmed === "") return [];
 
-  return trimmed.split(/[\\s,]+/).map((part) => {
+  return trimmed.split(/[\s,]+/).map((part) => {
     if (!/^(?:0x)?[0-9a-f]{1,2}$/i.test(part)) {
       throw new Error(`Invalid packed key byte: "${part}" (use hex bytes such as 04 or 0x04)`);
     }
