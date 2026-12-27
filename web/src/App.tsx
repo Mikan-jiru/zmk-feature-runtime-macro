@@ -870,7 +870,9 @@ function StepEditor({
                   step,
                   value,
                   error:
-                    error instanceof Error ? error.message : "Invalid packed keys",
+                    error instanceof Error
+                      ? error.message
+                      : "Invalid packed keys",
                 });
               }
             }}
