@@ -776,7 +776,7 @@ function parsePackedKeys(value: string): number[] {
   });
 }
 
-function StepEditor({
+export function StepEditor({
   step,
   onChange,
   onRemove,
