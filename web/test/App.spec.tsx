@@ -49,20 +49,20 @@ describe("App Component", () => {
       const user = userEvent.setup();
       render(<KeySequenceEditorHarness />);
 
-      const input = screen.getByLabelText("Packed keys");
+      const input = screen.getByPlaceholderText("04 05 06 (hex)");
       await user.type(input, "0");
 
-      expect(screen.getByLabelText("Packed keys")).toHaveValue("0");
-      expect(screen.getByLabelText("Packed keys")).toHaveAttribute(
+      expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveValue("0");
+      expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveAttribute(
         "aria-invalid",
         "true"
       );
       expect(screen.getByText("Unsupported HID usage")).toBeInTheDocument();
 
-      await user.clear(screen.getByLabelText("Packed keys"));
-      await user.type(screen.getByLabelText("Packed keys"), "HELLOW");
+      await user.clear(screen.getByPlaceholderText("04 05 06 (hex)"));
+      await user.type(screen.getByPlaceholderText("04 05 06 (hex)"), "HELLOW");
 
-      expect(screen.getByLabelText("Packed keys")).toHaveValue("HELLOW");
+      expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveValue("HELLOW");
       expect(screen.getByText("Invalid packed key byte")).toBeInTheDocument();
     });
 
@@ -70,15 +70,15 @@ describe("App Component", () => {
       const user = userEvent.setup();
       render(<KeySequenceEditorHarness />);
 
-      const input = screen.getByLabelText("Packed keys");
+      const input = screen.getByPlaceholderText("04 05 06 (hex)");
       await user.type(input, "HELLOW");
-      await user.clear(screen.getByLabelText("Packed keys"));
-      await user.type(screen.getByLabelText("Packed keys"), "04 05 06");
+      await user.clear(screen.getByPlaceholderText("04 05 06 (hex)"));
+      await user.type(screen.getByPlaceholderText("04 05 06 (hex)"), "04 05 06");
 
       await waitFor(() => {
-        expect(screen.getByLabelText("Packed keys")).toHaveValue("04 05 06");
+        expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveValue("04 05 06");
       });
-      expect(screen.getByLabelText("Packed keys")).toHaveAttribute(
+      expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveAttribute(
         "aria-invalid",
         "false"
       );
