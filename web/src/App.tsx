@@ -787,30 +787,25 @@ function StepEditor({
   onChange: (step: RuntimeMacroStep) => void;
   onRemove: () => void;
 }) {
-  const [packedKeysDraft, setPackedKeysDraft] = useState(
-    step.action === "keySequence" ? formatPackedKeys(step.packedKeys) : ""
-  );
-  const [packedKeysError, setPackedKeysError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (step.action !== "keySequence") return;
-    try {
-      const draftKeys = parsePackedKeys(packedKeysDraft);
-      if (
-        draftKeys.length === step.packedKeys.length &&
-        draftKeys.every((key, index) => key === step.packedKeys[index])
-      ) {
-        return;
-      }
-    } catch {
-      // Keep invalid in-progress text visible while the user edits.
-    }
-    setPackedKeysDraft(formatPackedKeys(step.packedKeys));
-    setPackedKeysError(null);
-  // Only resync when the parent step changes; invalid draft keystrokes do not
-  // update the parent and therefore stay in the input for correction.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  const [packedKeysDraftState, setPackedKeysDraftState] = useState<{
+    step: RuntimeMacroStep;
+    value: string;
+    error: string | null;
+  }>(() => ({
+    step,
+    value: step.action === "keySequence" ? formatPackedKeys(step.packedKeys) : "",
+    error: null,
+  }));
+  // Derive the displayed draft from the current step. This avoids syncing
+  // React state in an effect while preserving invalid text during editing.
+  const packedKeysDraft =
+    packedKeysDraftState.step === step
+      ? packedKeysDraftState.value
+      : step.action === "keySequence"
+        ? formatPackedKeys(step.packedKeys)
+        : "";
+  const packedKeysError =
+    packedKeysDraftState.step === step ? packedKeysDraftState.error : null;
 
   const setAction = (action: RuntimeMacroStep["action"]) => {
     if (action === "delay") {
@@ -866,15 +861,17 @@ function StepEditor({
             aria-invalid={packedKeysError !== null}
             onChange={(event) => {
               const value = event.target.value;
-              setPackedKeysDraft(value);
+              setPackedKeysDraftState({ step, value, error: null });
               try {
                 const packedKeys = parsePackedKeys(value);
-                setPackedKeysError(null);
+                setPackedKeysDraftState({ step, value, error: null });
                 onChange({ action: "keySequence", packedKeys });
               } catch (error) {
-                setPackedKeysError(
-                  error instanceof Error ? error.message : "Invalid packed keys"
-                );
+                setPackedKeysDraftState({
+                  step,
+                  value,
+                  error: error instanceof Error ? error.message : "Invalid packed keys",
+                });
               }
             }}
           />
