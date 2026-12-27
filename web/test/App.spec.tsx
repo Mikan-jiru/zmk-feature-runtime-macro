@@ -62,7 +62,9 @@ describe("App Component", () => {
       await user.clear(screen.getByPlaceholderText("04 05 06 (hex)"));
       await user.type(screen.getByPlaceholderText("04 05 06 (hex)"), "HELLOW");
 
-      expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveValue("HELLOW");
+      expect(
+        screen.getByPlaceholderText("04 05 06 (hex)")
+      ).toHaveValue("HELLOW");
       expect(screen.getByText("Invalid packed key byte")).toBeInTheDocument();
     });
 
@@ -73,10 +75,15 @@ describe("App Component", () => {
       const input = screen.getByPlaceholderText("04 05 06 (hex)");
       await user.type(input, "HELLOW");
       await user.clear(screen.getByPlaceholderText("04 05 06 (hex)"));
-      await user.type(screen.getByPlaceholderText("04 05 06 (hex)"), "04 05 06");
+      await user.type(
+        screen.getByPlaceholderText("04 05 06 (hex)"),
+        "04 05 06"
+      );
 
       await waitFor(() => {
-        expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveValue("04 05 06");
+        expect(
+          screen.getByPlaceholderText("04 05 06 (hex)")
+        ).toHaveValue("04 05 06");
       });
       expect(screen.getByPlaceholderText("04 05 06 (hex)")).toHaveAttribute(
         "aria-invalid",
