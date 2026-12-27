@@ -764,7 +764,9 @@ function parsePackedKeys(value: string): number[] {
 
   return trimmed.split(/[\s,]+/).map((part) => {
     if (!/^(?:0x)?[0-9a-f]{1,2}$/i.test(part)) {
-      throw new Error(`Invalid packed key byte: "${part}" (use hex bytes such as 04 or 0x04)`);
+      throw new Error(
+        `Invalid packed key byte: "${part}" (use hex bytes such as 04 or 0x04)`
+      );
     }
 
     const packedKey = Number.parseInt(part.replace(/^0x/i, ""), 16);
@@ -793,7 +795,8 @@ function StepEditor({
     error: string | null;
   }>(() => ({
     step,
-    value: step.action === "keySequence" ? formatPackedKeys(step.packedKeys) : "",
+    value:
+      step.action === "keySequence" ? formatPackedKeys(step.packedKeys) : "",
     error: null,
   }));
   // Derive the displayed draft from the current step. This avoids syncing
@@ -870,7 +873,8 @@ function StepEditor({
                 setPackedKeysDraftState({
                   step,
                   value,
-                  error: error instanceof Error ? error.message : "Invalid packed keys",
+                  error:
+                    error instanceof Error ? error.message : "Invalid packed keys",
                 });
               }
             }}
